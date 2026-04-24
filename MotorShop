@@ -1,0 +1,203 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
+ */
+package motorshoppos;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+public class MotorShopPOS extends JFrame {
+
+    JTable table;
+    DefaultTableModel model;
+
+    JTextField txtTotal, txtCash, txtChange;
+    JTextField txtCustomer, txtPlate;
+
+    JTextArea receipt;
+
+    public MotorShopPOS() {
+        setTitle("Motor Shop POS System");
+        setSize(1050, 550);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        // ===== TABLE =====
+        model = new DefaultTableModel();
+        model.addColumn("Item / Service");
+        model.addColumn("Price");
+
+        table = new JTable(model);
+        add(new JScrollPane(table), BorderLayout.CENTER);
+
+        // ===== MENU =====
+        JPanel menu = new JPanel(new GridLayout(0,1,5,5));
+
+        // Products
+        addButton(menu, "Engine Oil", 250);
+        addButton(menu, "Brake Pads", 300);
+        addButton(menu, "Tire", 1200);
+        addButton(menu, "Spark Plug", 150);
+
+        // Services
+        addButton(menu, "Oil Change Service", 150);
+        addButton(menu, "Brake Service", 200);
+        addButton(menu, "Engine Checkup", 500);
+
+        add(menu, BorderLayout.WEST);
+
+        // ===== RECEIPT AREA =====
+        receipt = new JTextArea();
+        receipt.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        add(new JScrollPane(receipt), BorderLayout.EAST);
+
+        // ===== BOTTOM PANEL =====
+        JPanel bottom = new JPanel(new GridLayout(7,2,5,5));
+
+        bottom.add(new JLabel("Customer Name:"));
+        txtCustomer = new JTextField();
+        bottom.add(txtCustomer);
+
+        bottom.add(new JLabel("Plate Number:"));
+        txtPlate = new JTextField();
+        bottom.add(txtPlate);
+
+        bottom.add(new JLabel("Total:"));
+        txtTotal = new JTextField();
+        txtTotal.setEditable(false);
+        bottom.add(txtTotal);
+
+        bottom.add(new JLabel("Cash:"));
+        txtCash = new JTextField();
+        bottom.add(txtCash);
+
+        bottom.add(new JLabel("Change:"));
+        txtChange = new JTextField();
+        txtChange.setEditable(false);
+        bottom.add(txtChange);
+
+        JButton btnPay = new JButton("PAY");
+        JButton btnClear = new JButton("CLEAR");
+        JButton btnPrint = new JButton("PRINT RECEIPT");
+
+        bottom.add(btnPay);
+        bottom.add(btnClear);
+        bottom.add(btnPrint);
+
+        add(bottom, BorderLayout.SOUTH);
+
+        // ===== ACTIONS =====
+        btnPay.addActionListener(e -> processPayment());
+        btnClear.addActionListener(e -> clearAll());
+        btnPrint.addActionListener(e -> printReceipt());
+
+        setVisible(true);
+    }
+
+    // ===== ADD MENU BUTTON =====
+    private void addButton(JPanel panel, String name, double price) {
+        JButton btn = new JButton(name + " (₱" + price + ")");
+        btn.addActionListener(e -> {
+            model.addRow(new Object[]{name, price});
+            computeTotal();
+        });
+        panel.add(btn);
+    }
+
+    // ===== COMPUTE TOTAL =====
+    private void computeTotal() {
+        double total = 0;
+        for (int i = 0; i < model.getRowCount(); i++) {
+            total += (double) model.getValueAt(i, 1);
+        }
+        txtTotal.setText(String.valueOf(total));
+    }
+
+    // ===== PAYMENT =====
+    private void processPayment() {
+        try {
+            double total = Double.parseDouble(txtTotal.getText());
+            double cash = Double.parseDouble(txtCash.getText());
+
+            if (cash < total) {
+                JOptionPane.showMessageDialog(this, "Insufficient cash!");
+                return;
+            }
+
+            double change = cash - total;
+            txtChange.setText(String.valueOf(change));
+
+            generateReceipt(total, cash, change);
+
+            JOptionPane.showMessageDialog(this, "Payment Successful!");
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Invalid input!");
+        }
+    }
+
+    // ===== RECEIPT =====
+    private void generateReceipt(double total, double cash, double change) {
+
+        receipt.setText("");
+
+        String customer = txtCustomer.getText();
+        String plate = txtPlate.getText();
+        String orNumber = "OR-" + System.currentTimeMillis();
+
+        String date = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
+                .format(new Date());
+
+        receipt.append("        MOTOR SHOP POS\n");
+        receipt.append("   SERVICE & PARTS CENTER\n");
+        receipt.append("----------------------------------\n");
+        receipt.append("Date: " + date + "\n");
+        receipt.append("OR No: " + orNumber + "\n");
+        receipt.append("Customer: " + customer + "\n");
+        receipt.append("Plate No: " + plate + "\n");
+        receipt.append("----------------------------------\n");
+
+        for (int i = 0; i < model.getRowCount(); i++) {
+            String item = model.getValueAt(i, 0).toString();
+            double price = (double) model.getValueAt(i, 1);
+
+            receipt.append(String.format("%-25s ₱%.2f\n", item, price));
+        }
+
+        receipt.append("----------------------------------\n");
+        receipt.append(String.format("TOTAL:   ₱%.2f\n", total));
+        receipt.append(String.format("CASH:    ₱%.2f\n", cash));
+        receipt.append(String.format("CHANGE:  ₱%.2f\n", change));
+        receipt.append("----------------------------------\n");
+        receipt.append("   Thank you! Ride safe! 🏍️\n");
+    }
+
+    // ===== PRINT =====
+    private void printReceipt() {
+        try {
+            receipt.print();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Printing failed!");
+        }
+    }
+
+    // ===== CLEAR =====
+    private void clearAll() {
+        model.setRowCount(0);
+        txtTotal.setText("");
+        txtCash.setText("");
+        txtChange.setText("");
+        txtCustomer.setText("");
+        txtPlate.setText("");
+        receipt.setText("");
+    }
+
+    // ===== MAIN =====
+    public static void main(String[] args) {
+        new MotorShopPOS();
+    }
+}
